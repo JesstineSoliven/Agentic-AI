@@ -1,0 +1,31 @@
+run_id,bot_name,start_time,status,duration_min,error_message
+CTL_A-001,CTL_A FX Rates Reconciliation,2026-12-05 07:00,Success,12,
+CTL_A-002,CTL_A FX Rates Reconciliation,2026-12-06 07:00,Success,12,
+CTL_A-003,CTL_A FX Rates Reconciliation,2026-12-07 07:00,Success,12,
+CTL_A-004,CTL_A FX Rates Reconciliation,2026-12-08 07:00,Success,12,
+CTL_A-005,CTL_A FX Rates Reconciliation,2026-12-09 07:00,Success,12,
+CTL_A-006,CTL_A FX Rates Reconciliation,2026-12-10 07:00,Success,12,
+CTL_A-007,CTL_A FX Rates Reconciliation,2026-12-11 07:00,Success,12,
+CTL_A-008,CTL_A FX Rates Reconciliation,2026-12-12 07:00,Failed,4,Website timeout while extracting rates
+CTL_A-009,CTL_A FX Rates Reconciliation,2026-12-13 07:00,Failed,4,Website timeout while extracting rates
+CTL_A-010,CTL_A FX Rates Reconciliation,2026-12-14 07:00,Failed,4,Website timeout while extracting rates
+CTL_B-001,CTL_B Payment Upload,2026-12-05 07:00,Success,12,
+CTL_B-002,CTL_B Payment Upload,2026-12-06 07:00,Success,12,
+CTL_B-003,CTL_B Payment Upload,2026-12-07 07:00,Success,12,
+CTL_B-004,CTL_B Payment Upload,2026-12-08 07:00,Success,12,
+CTL_B-005,CTL_B Payment Upload,2026-12-09 07:00,Success,12,
+CTL_B-006,CTL_B Payment Upload,2026-12-10 07:00,Success,12,
+CTL_B-007,CTL_B Payment Upload,2026-12-11 07:00,Success,12,
+CTL_B-008,CTL_B Payment Upload,2026-12-12 07:00,Success,12,
+CTL_B-009,CTL_B Payment Upload,2026-12-13 07:00,Success,12,
+CTL_B-010,CTL_B Payment Upload,2026-12-14 07:00,Success,12,
+CTL_C-001,CTL_C Loan Report,2026-12-05 07:00,Success,12,
+CTL_C-002,CTL_C Loan Report,2026-12-06 07:00,Success,12,
+CTL_C-003,CTL_C Loan Report,2026-12-07 07:00,Failed,4,Excel file is locked by another process
+CTL_C-004,CTL_C Loan Report,2026-12-08 07:00,Success,12,
+CTL_C-005,CTL_C Loan Report,2026-12-09 07:00,Success,12,
+CTL_C-006,CTL_C Loan Report,2026-12-10 07:00,Success,12,
+CTL_C-007,CTL_C Loan Report,2026-12-11 07:00,Failed,4,Excel file is locked by another process
+CTL_C-008,CTL_C Loan Report,2026-12-12 07:00,Success,12,
+CTL_C-009,CTL_C Loan Report,2026-12-13 07:00,Success,12,
+CTL_C-010,CTL_C Loan Report,2026-12-14 07:00,Success,12,

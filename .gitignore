@@ -1,0 +1,26 @@
+# Secrets
+.env
+*.env
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Generated data / vector stores / logs
+chroma_db*/
+support_demo_data/
+data/*.log
+*.log
+reflexion_lessons.json
+
+# Windows download markers
+*:Zone.Identifier
+
+# Notebooks with hardcoded API keys - remove keys before un-ignoring
+rpa_support_agent_demo_v2_present.ipynb
+rpa_support_agent_demo_v2.ipynb
+src/*.egg-info/
