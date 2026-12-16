@@ -69,55 +69,8 @@ def test_unknown_bot_lists_available(sample_data):
 
 
 def test_evaluator_catches_wrong_status():
-    truth = [{"bot_name": "CTL_C Loan Report", "health": "WARNING"}]
-    assert not evaluate_answer("The loan report bot is healthy.", truth)["passed"]
-    assert evaluate_answer("Status: WARNING, two recent failures.", truth)["passed"]
-
-
-# ---------------- Planner (Python checks on the model's plan) ----------------
-from rpa_agent.planner import TOOL_NAMES, ToolName, check_plan_execution, validate_plan  # noqa: E402
-from typing import get_args  # noqa: E402
-
-
-def test_planner_knows_every_tool():
-    assert set(get_args(ToolName)) == set(TOOL_NAMES) | {"none"}
-
-
-def test_validate_plan_drops_unknown_tools_and_caps_steps():
-    raw = {"goal": "g", "steps": [{"tool": "restart_bot", "purpose": "x"}]
-                                + [{"tool": "check_bot_health", "purpose": "y"}] * 10}
-    plan = validate_plan(raw, "q")
-    assert all(s["tool"] != "restart_bot" for s in plan["steps"])
-    assert len(plan["steps"]) == 6
-
-
-def test_validate_plan_empty_falls_back_to_default():
-    plan = validate_plan({"goal": "", "steps": []}, "Is CTL_A ok?")
-    assert plan["source"] == "default"
-    assert plan["steps"][0]["tool"] == "check_bot_health"
-
-
-def test_check_plan_execution():
-    plan = {"steps": [{"tool": "check_bot_health"}, {"tool": "investigate_failure_causes"}, {"tool": "none"}]}
-    check = check_plan_execution(plan, ["check_bot_health", "search_runbook"])
-    assert check["executed"] == ["check_bot_health"]
-    assert check["skipped"] == ["investigate_failure_causes"]
-    assert check["unplanned"] == ["search_runbook"]
-
-
-def test_validate_plan_drops_list_bots_when_bot_is_named():
-    raw = {"goal": "g", "steps": [{"tool": "list_bots", "purpose": "a"},
-                                  {"tool": "check_bot_health", "purpose": "b"}]}
-    assert [s["tool"] for s in validate_plan(raw, "q")["steps"]] == ["check_bot_health"]
-
-
-def test_validate_plan_keeps_list_bots_alone():
-    raw = {"goal": "g", "steps": [{"tool": "list_bots", "purpose": "a"}, {"tool": "none", "purpose": "b"}]}
-    assert [s["tool"] for s in validate_plan(raw, "q")["steps"]] == ["list_bots", "none"]
-
-
-def test_validate_plan_puts_health_check_before_investigation():
-    raw = {"goal": "g", "steps": [{"tool": "investigate_failure_causes", "purpose": "a"},
-                                  {"tool": "check_bot_health", "purpose": "b"}]}
-    assert [s["tool"] for s in validate_plan(raw, "q")["steps"]] == ["check_bot_health",
-                                                                     "investigate_failure_causes"]
+    health = {"CTL_C Loan Report": "WARNING"}
+    evaluation = evaluate_answer("The loan report bot is healthy.", health)
+    assert not evaluation["passed"]
+    assert "CTL_C Loan Report is WARNING" in evaluation["feedback"]
+    assert evaluate_answer("Status: WARNING, two recent failures.", health)["passed"]

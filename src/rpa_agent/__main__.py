@@ -5,6 +5,7 @@
   health           Print the health of every bot (no model needed)
   ask "question"   Ask one question (no memory: use chat or ui for follow-ups)
   chat             Interactive chat in the terminal, with conversation memory
+  feedback "text"  Save analyst feedback as a Reflexion lesson for later questions
   reflexion-demo   Seed a wrong answer, let the evaluator catch it, then re-ask
   reset-lessons    Delete saved Reflexion lessons (start the demo fresh)
   graph            Print the agent graph as Mermaid
@@ -21,18 +22,17 @@ from .logging_setup import setup_logging
 
 
 def _print_result(question: str, r: dict) -> None:
-    from .planner import format_plan
-    print(f"\n🧑 {question}")
-    print(f"📋 Plan ({r['plan']['source']}): {r['plan']['goal']}")
-    print("\n".join(f"   {line}" for line in format_plan(r["plan"]).splitlines()))
-    if r["plan_check"]["skipped"] or r["plan_check"]["unplanned"]:
-        print(f"   ↪ skipped: {r['plan_check']['skipped'] or '-'} | unplanned: {r['plan_check']['unplanned'] or '-'}")
+    print(f"\n🧑 {question}\n")
+    if r["guardrail_status"] != "approved":
+        print(f"🛡️ Blocked by guardrail ({r['guardrail_status']}): {r['guardrail_reason']}\n")
+    else:
+        print(f"🧭 Plan:\n{r['plan']}\n")
     for t in r["tools_used"]:
         print(f"   🔧 {t}")
-    print(f"🤖 {r['answer']}")
-    if r["evaluation"]["checked"]:
-        print("   ✅ Status verified against the health check" if r["evaluation"]["passed"]
-              else f"   ⚠️ Evaluator: {r['evaluation']['problems']}\n   📝 Lesson saved: {r['lesson']}")
+    print(f"\n🤖 {r['answer']}")
+    print(f"\n   ({r['tool_rounds']} tool rounds, {r['llm_calls']} model calls)")
+    if not r["evaluation"]["passed"]:
+        print(f"   ⚠️ Evaluator: {r['evaluation']['feedback']}\n   📝 Lesson saved: {r['lesson']}")
 
 
 def cmd_seed(args) -> None:
@@ -96,7 +96,7 @@ def cmd_ask(args) -> None:
 def cmd_chat(args) -> None:
     from .agent import conversation_trace, run_agent
     thread_id = str(uuid.uuid4())
-    print(f"RPA support agent ({config.model_label()}). Commands: /trace, /new, /quit")
+    print(f"RPA support agent ({config.model_label()}). Commands: /trace, /feedback <text>, /new, /quit")
     while True:
         try:
             question = input("\nyou> ").strip()
@@ -114,30 +114,49 @@ def cmd_chat(args) -> None:
         if question == "/trace":
             print("\n".join(conversation_trace(thread_id)))
             continue
+        if question.startswith("/feedback"):
+            from .reflexion import learn_from_feedback
+            text = question.removeprefix("/feedback").strip()
+            print(f"📝 Lesson saved: {learn_from_feedback(text)}" if text else "Usage: /feedback <text>")
+            continue
         try:
             _print_result(question, run_agent(question, thread_id))
         except Exception as e:
             print(f"⚠️ Error: {type(e).__name__}: {e}")
 
 
+def cmd_feedback(args) -> None:
+    from .reflexion import learn_from_feedback
+    print(f"📝 Lesson saved: {learn_from_feedback(args.text)}")
+
+
 def cmd_reflexion_demo(args) -> None:
-    from .agent import build_system_prompt, run_agent
-    from .reflexion import evaluate_answer, load_lessons, reflect_and_store
+    """Reflexion across attempts: a seeded wrong first answer, evaluator feedback, a stored lesson,
+    then a second attempt that receives the lesson."""
+    from .agent import run_agent
+    from .reflexion import evaluate_answer, learn_from_evaluator, load_lessons
     from .tools import check_bot_health
 
     question = "Is the loan report bot healthy?"
-    flawed_answer = "CTL_C Loan Report is healthy: its last run succeeded."
-    truth = json.loads(check_bot_health.invoke({"bot_name": "loan report"}))
-    evaluation = evaluate_answer(flawed_answer, [truth])
-    print("Attempt 1 answer :", flawed_answer)
-    print("Calculated status:", truth["health"], "-", truth["rule"])
-    print("Evaluation       :", evaluation)
+
+    # Attempt 1: a deliberately flawed answer that judges health from the last run only
+    first_answer = "CTL_C Loan Report is healthy: its last run succeeded."
+    print("Attempt 1 answer:", first_answer)
+
+    # The evaluator checks it against the status calculated by Python
+    health_check = json.loads(check_bot_health.invoke({"bot_name": "loan report"}))
+    evaluation = evaluate_answer(first_answer, {health_check["bot_name"]: health_check["health"]})
+    print("Calculated status:", health_check["health"], "-", health_check["rule"])
+    print("\nEvaluator feedback:", evaluation["feedback"])
+
+    # Reflexion: the feedback becomes a short lesson in episodic memory
     if not evaluation["passed"]:
-        print("\n📝 Lesson saved:", reflect_and_store(question, " ".join(evaluation["problems"])))
-    print(f"\nEpisodic memory ({len(load_lessons())} lessons) in {config.LESSONS_FILE}")
-    print("\nLessons now in the agent's instructions:")
-    print(build_system_prompt().split("Lessons from earlier attempts")[1])
-    print("Attempt 2 (fresh conversation):")
+        print("\n📝 Stored lesson:", learn_from_evaluator(question, evaluation["feedback"]))
+    print(f"\nEpisodic memory: {len(load_lessons())} lessons in {config.LESSONS_FILE}")
+    print("Model weights updated: False")
+
+    # Attempt 2: a fresh conversation that receives the lessons
+    print("\nAttempt 2 (fresh conversation, with the lessons):")
     _print_result(question, run_agent(question, f"reflexion-{uuid.uuid4()}"))
 
 
@@ -148,8 +167,8 @@ def cmd_reset_lessons(args) -> None:
 
 
 def cmd_graph(args) -> None:
-    from .agent import get_agent
-    print(get_agent().get_graph().draw_mermaid())
+    from .agent import support_agent
+    print(support_agent.get_graph().draw_mermaid())
 
 
 def cmd_ui(args) -> None:
@@ -172,6 +191,9 @@ def main() -> None:
     p.add_argument("question")
     p.set_defaults(func=cmd_ask)
     sub.add_parser("chat", help="terminal chat").set_defaults(func=cmd_chat)
+    p = sub.add_parser("feedback", help="save analyst feedback as a lesson")
+    p.add_argument("text")
+    p.set_defaults(func=cmd_feedback)
     sub.add_parser("reflexion-demo", help="show the evaluator catching a mistake").set_defaults(
         func=cmd_reflexion_demo)
     sub.add_parser("reset-lessons", help="delete saved lessons").set_defaults(func=cmd_reset_lessons)

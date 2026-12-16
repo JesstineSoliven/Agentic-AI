@@ -13,7 +13,7 @@ def _flag(name: str, default: bool = False) -> bool:
     return os.getenv(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}
 
 
-AGENT_VERSION = "rpa-support-poc-0.1"
+AGENT_VERSION = "rpa-support-poc-0.2"
 
 # ---- Data ----
 DATA_DIR = Path(os.getenv("DATA_DIR", PROJECT_ROOT / "data"))
@@ -32,8 +32,15 @@ COLUMN_MAP = {
 }
 RUNS_TO_CHECK = 10
 
+# ---- Guardrails: the scope check (one model call) runs before the planner.
+#      The deterministic request policy always runs. ----
+USE_GUARDRAILS = _flag("USE_GUARDRAILS", True)
+
 # ---- Planner (plan-and-execute). Off = the agent follows the fixed checklist only ----
 USE_PLANNER = _flag("USE_PLANNER", True)
+
+# ---- Safety limit: tool rounds per question (one tool call per round) ----
+MAX_TOOL_ROUNDS = int(os.getenv("MAX_TOOL_ROUNDS", "5"))
 
 # ---- Models ----
 USE_OPENAI = _flag("USE_OPENAI")
